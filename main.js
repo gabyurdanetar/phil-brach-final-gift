@@ -2,7 +2,7 @@
    Phil Brach · The Final Gift — interactions
    Mobile menu, header rule on scroll, gentle section reveal,
    cover tilt on hover, newsletter form validation,
-   draft-notes toggle. Motion respects prefers-reduced-motion.
+   Work with Phil inquiry form, draft-notes toggle. Motion respects prefers-reduced-motion.
    ========================================================= */
 (() => {
   "use strict";
@@ -88,6 +88,49 @@
       }
       input.removeAttribute("aria-invalid");
       msg.textContent = "Thank you. You’re on the list. (Mockup: nothing was sent.)";
+      msg.className = "signup__msg is-ok";
+    });
+  }
+
+  /* ---------- Work with Phil inquiry (mockup: nothing is sent) ---------- */
+  const inquiry = $("#inquiry-form");
+  if (inquiry) {
+    const radios = inquiry.querySelectorAll("input[name=type]");
+    const speakingOnly = inquiry.querySelectorAll("[data-speaking-only]");
+    const sync = () => {
+      const type = inquiry.querySelector("input[name=type]:checked")?.value;
+      speakingOnly.forEach((el) => { el.hidden = type !== "speaking"; });
+    };
+    radios.forEach((r) => r.addEventListener("change", sync));
+    sync();
+
+    // "Request Phil as a Speaker" / "Start a Consulting Inquiry" preselect the matching option
+    document.querySelectorAll("[data-inquiry]").forEach((link) => {
+      link.addEventListener("click", () => {
+        const r = inquiry.querySelector(`input[name=type][value="${link.dataset.inquiry}"]`);
+        if (r) { r.checked = true; sync(); }
+      });
+    });
+
+    const msg = $("#inquiry-msg");
+    const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+    inquiry.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fields = [$("#f-name"), $("#f-email"), $("#f-msg")];
+      let first = null;
+      fields.forEach((f) => {
+        const bad = f.type === "email" ? !emailOk(f.value.trim()) : !f.value.trim();
+        if (bad) f.setAttribute("aria-invalid", "true"); else f.removeAttribute("aria-invalid");
+        if (bad && !first) first = f;
+      });
+      if (first) {
+        msg.textContent = "Please add your name, a valid email address, and a short message.";
+        msg.className = "signup__msg is-error";
+        first.focus();
+        return;
+      }
+      const type = inquiry.querySelector("input[name=type]:checked").value;
+      msg.textContent = `Thank you. Your ${type} inquiry is ready to send. (Mockup: nothing was sent.)`;
       msg.className = "signup__msg is-ok";
     });
   }
